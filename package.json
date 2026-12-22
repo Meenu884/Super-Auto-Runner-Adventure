@@ -1,0 +1,9 @@
+{
+  "name": "dream-big-run",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Super Mario Run style chibi auto-runner game",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

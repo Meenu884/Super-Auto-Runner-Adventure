@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dream Big Run | Royal Chibi Platformer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="stage-wrap" id="game-stage">
+      <canvas
+        id="game-canvas"
+        class="game-canvas"
+        width="1280"
+        height="720"
+        aria-label="Dream Big Run interactive platformer game canvas. Press Space or Up Arrow to jump and twirl, Down Arrow to slide."
+      ></canvas>
+
+      <!-- Live HUD during gameplay -->
+      <header class="hud-bar" id="hud-bar" hidden>
+        <div class="hud-group">
+          <div class="hud-pill" aria-label="Lives and Rescue Bubbles">
+            <span aria-hidden="true">❤️</span>
+            <span id="hud-hearts">3</span>
+            <span aria-hidden="true">🫧</span>
+            <span id="hud-bubbles">2</span>
+          </div>
+
+          <div class="hud-pill" aria-label="Coins and Score">
+            <span aria-hidden="true">🪙</span>
+            <span id="hud-coins">0</span>
+            <span aria-hidden="true">·</span>
+            <span id="hud-score">0</span>
+          </div>
+
+          <div class="hud-pill" id="hud-pink-wrap" aria-label="Pink Star Coins">
+            <span class="pink-slots" id="hud-pink-slots">
+              <span class="pink-slot" data-collected="false"></span>
+              <span class="pink-slot" data-collected="false"></span>
+              <span class="pink-slot" data-collected="false"></span>
+              <span class="pink-slot" data-collected="false"></span>
+              <span class="pink-slot" data-collected="false"></span>
+            </span>
+          </div>
+
+          <div class="hud-pill" id="hud-power-pill" hidden>
+            <span id="hud-power-label">Bunny Buddy</span>
+          </div>
+        </div>
+
+        <div class="hud-progress-wrap" id="hud-progress-wrap" aria-label="Course progress">
+          <span id="hud-course-badge">1-1</span>
+          <div class="hud-progress-track">
+            <div class="hud-progress-fill" id="hud-progress-fill"></div>
+          </div>
+          <span aria-hidden="true">👑</span>
+        </div>
+
+        <div class="hud-group">
+          <button type="button" class="btn btn-icon" id="btn-mute-sfx" aria-pressed="false" aria-label="Toggle sound effects">
+            <span aria-hidden="true" id="icon-sfx">🔊</span>
+          </button>
+          <button type="button" class="btn btn-icon" id="btn-mute-music" aria-pressed="false" aria-label="Toggle background music">
+            <span aria-hidden="true" id="icon-music">🎵</span>
+          </button>
+          <button type="button" class="btn btn-icon" id="btn-pause" aria-label="Pause game">
+            <span aria-hidden="true">⏸</span>
+            <span>Pause</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Touch & Mouse quick controls overlay during run -->
+      <div class="touch-controls" id="touch-controls" hidden>
+        <button type="button" class="touch-pad-btn" id="btn-slide" aria-label="Slide or drop fast">
+          ⬇ Slide
+        </button>
+        <button type="button" class="touch-pad-btn touch-pad-btn--jump" id="btn-jump" aria-label="Jump or mid-air twirl">
+          ⬆ Jump / Twirl
+        </button>
+      </div>
+
+      <!-- Title & Course Selection Screen -->
+      <section class="title-screen" id="title-screen" aria-labelledby="main-title">
+        <div class="title-card">
+          <div class="hero-banner">
+            <img
+              class="hero-avatar"
+              id="hero-avatar"
+              src="f0240cc5-c73a-449b-a9ba-aa491d1520df.webp"
+              alt="Chibi girl in peacock blue embroidered gown greeting players"
+              width="240"
+              height="240"
+              fetchpriority="high"
+            >
+            <div>
+              <div class="hero-eyebrow">
+                <span aria-hidden="true">✨</span>
+                <span>Super Auto-Runner Adventure</span>
+              </div>
+              <h1 class="hero-title" id="main-title">Dream Big Run!</h1>
+              <p class="hero-sub">
+                Auto-run through royal courtyards &amp; moonlit palaces! Tap to jump, hold for higher leaps, tap mid-air to twirl, collect 5 Pink Coins, and team up with Bunny Buddy &amp; Cool Shades.
+              </p>
+            </div>
+          </div>
+
+          <ul class="course-grid" id="course-list" aria-label="Select a course"></ul>
+
+          <div class="title-actions">
+            <div class="stat-strip" aria-label="Overall progress">
+              <span>🪙 Total Coins: <strong id="total-coins">0</strong></span>
+              <span>👑 Crowns: <strong id="total-crowns">0</strong></span>
+            </div>
+
+            <div class="action-cluster">
+              <button type="button" class="btn" id="btn-how-to">How to Play</button>
+              <button type="button" class="btn btn-rose" id="btn-start-run">Start Run!</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="visually-hidden" aria-live="polite" id="live-announcer"></div>
+    </main>
+  </div>
+
+  <!-- Pause Dialog -->
+  <dialog id="pause-dialog" closedby="any" aria-labelledby="pause-title">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="pause-title">Game Paused</h1>
+      <button type="button" class="btn btn-icon" id="btn-close-pause" aria-label="Resume game">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p id="pause-course-name">Taking a quick breather — you got this!</p>
+      <div class="action-cluster">
+        <button type="button" class="btn" id="btn-toggle-sfx-modal">Sound: On</button>
+        <button type="button" class="btn" id="btn-toggle-music-modal">Music: On</button>
+      </div>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn" value="menu">Course Select</button>
+      <button type="submit" class="btn" value="restart">Restart</button>
+      <button type="submit" class="btn btn-primary" value="resume" autofocus>Resume</button>
+    </form>
+  </dialog>
+
+  <!-- How to Play Dialog -->
+  <dialog id="help-dialog" closedby="any" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="help-title">How to Play</h1>
+      <button type="button" class="btn btn-icon" id="btn-close-help" aria-label="Close instructions">✕</button>
+    </div>
+    <div class="dialog-body">
+      <ul class="controls-list">
+        <li><strong>Tap / Click / Space / ↑:</strong> Jump! Hold briefly for a higher leap.</li>
+        <li><strong>Tap again mid-air:</strong> Perform a graceful <em>Twirl Spin</em> for extra hang-time.</li>
+        <li><strong>Auto-Vault:</strong> She automatically hops over low crates &amp; slimes — tap during a vault for a high boost!</li>
+        <li><strong>Wall Kick:</strong> Touch palace walls mid-air and tap Jump to kick up to secret upper balconies.</li>
+        <li><strong>Slide / Drop (↓ or S):</strong> Slide under hazards on ground or drop swiftly onto blocks mid-air.</li>
+        <li><strong>Power-Ups:</strong> Find <em>Bunny Buddy</em> (magnet + shield) and <em>Cool Shades</em> (speed dash + smash)!</li>
+        <li><strong>Rescue Bubbles:</strong> Fall or bump? Tap to pop your floating bubble and rejoin the run!</li>
+      </ul>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn btn-primary" value="ok" autofocus>Got It!</button>
+    </form>
+  </dialog>
+
+  <!-- Course Clear / Game Over Dialog -->
+  <dialog id="result-dialog" closedby="closerequest" aria-labelledby="result-title">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="result-title">Course Clear!</h1>
+    </div>
+    <div class="dialog-body">
+      <div class="result-hero">
+        <img
+          id="result-sticker"
+          class="result-sticker"
+          src="61023159-4f7c-4024-944b-8ed2354a9856.webp"
+          alt="Character victory reaction"
+          width="160"
+          height="160"
+        >
+        <div>
+          <h2 id="result-motto">Peace!</h2>
+          <p id="result-summary">You reached the Royal Crown Arch with style!</p>
+        </div>
+      </div>
+
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-value" id="res-score">0</div>
+          <div class="stat-label">Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="res-coins">0</div>
+          <div class="stat-label">Coins</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="res-pink">0 / 5</div>
+          <div class="stat-label">Pink Coins</div>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn" value="menu">Courses</button>
+      <button type="submit" class="btn" value="retry">Play Again</button>
+      <button type="submit" class="btn btn-rose" value="next" id="btn-next-course" autofocus>Next Course</button>
+    </form>
+  </dialog>
+
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/levels.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/game.js"></script>
+</body>
+</html>
